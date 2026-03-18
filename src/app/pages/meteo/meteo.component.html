@@ -1,0 +1,106 @@
+<app-dashboard-layout>
+  <div class="border-b-grid border-border p-6 flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h1 class="font-data text-2xl font-bold tracking-wide uppercase">Météo</h1>
+      <p class="font-ui text-sm text-muted-foreground mt-1">Données météo et conseils agricoles</p>
+    </div>
+    <select [(ngModel)]="selectedCountry" class="border border-border rounded-xl px-4 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/30">
+      @for (c of countries; track c) {
+        <option [value]="c">{{ c }}</option>
+      }
+    </select>
+  </div>
+
+  <!-- Main weather card -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4">
+    <div class="glass-card rounded-2xl p-6 md:col-span-1">
+      <p class="text-xs text-muted-foreground font-ui uppercase tracking-widest">{{ selectedCountry }}</p>
+      <div class="flex items-end gap-2 mt-2">
+        <span class="font-data text-7xl font-extrabold text-primary">{{ info.temp }}°</span>
+        <span class="font-data text-lg text-muted-foreground mb-2">C</span>
+      </div>
+      <p class="font-ui text-sm text-foreground mt-1">{{ info.description }}</p>
+      <p class="font-ui text-xs text-muted-foreground mt-1 capitalize">{{ dayName }}</p>
+
+      <div class="mt-4 space-y-2">
+        <div class="flex items-center gap-2 text-sm">
+          <lucide-icon [img]="ThermometerIcon" class="w-4 h-4 text-muted-foreground"></lucide-icon>
+          <span class="text-muted-foreground">Ressenti</span>
+          <span class="font-bold ml-auto">{{ info.feelsLike }}°C</span>
+        </div>
+        <div class="flex items-center gap-2 text-sm">
+          <lucide-icon [img]="DropletsIcon" class="w-4 h-4 text-muted-foreground"></lucide-icon>
+          <span class="text-muted-foreground">Humidité</span>
+          <span class="font-bold ml-auto">{{ info.humidity }}%</span>
+        </div>
+        <div class="flex items-center gap-2 text-sm">
+          <lucide-icon [img]="WindIcon" class="w-4 h-4 text-muted-foreground"></lucide-icon>
+          <span class="text-muted-foreground">Vent</span>
+          <span class="font-bold ml-auto">{{ info.wind }}</span>
+        </div>
+        <div class="flex items-center gap-2 text-sm">
+          <lucide-icon [img]="GaugeIcon" class="w-4 h-4 text-muted-foreground"></lucide-icon>
+          <span class="text-muted-foreground">Pression</span>
+          <span class="font-bold ml-auto">{{ info.pressure }} hPa</span>
+        </div>
+        <div class="flex items-center gap-2 text-sm">
+          <lucide-icon [img]="EyeIcon" class="w-4 h-4 text-muted-foreground"></lucide-icon>
+          <span class="text-muted-foreground">Visibilité</span>
+          <span class="font-bold ml-auto">{{ info.visibility }}</span>
+        </div>
+      </div>
+
+      <div class="mt-4 flex justify-between text-xs text-muted-foreground">
+        <span class="flex items-center gap-1"><lucide-icon [img]="SunriseIcon" class="w-3.5 h-3.5"></lucide-icon>{{ info.sunrise }}</span>
+        <span class="flex items-center gap-1"><lucide-icon [img]="SunsetIcon" class="w-3.5 h-3.5"></lucide-icon>{{ info.sunset }}</span>
+      </div>
+    </div>
+
+    <!-- 7-day forecast -->
+    <div class="glass-card rounded-2xl p-4 md:col-span-2">
+      <h3 class="text-sm font-bold mb-4 font-data">Prévisions 7 Jours</h3>
+      <div class="grid grid-cols-7 gap-1">
+        @for (d of weekForecast; track d.day) {
+          <div class="flex flex-col items-center gap-1 p-2 rounded-xl hover:bg-accent/50 transition-colors">
+            <span class="text-xs text-muted-foreground font-data">{{ d.day }}</span>
+            <lucide-icon [name]="d.icon" class="w-5 h-5 text-primary"></lucide-icon>
+            <span class="text-sm font-bold font-data">{{ d.high }}°</span>
+            <span class="text-xs text-muted-foreground font-data">{{ d.low }}°</span>
+            @if (d.rain > 0) {
+              <span class="text-[10px] text-blue-500">{{ d.rain }}%</span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Rainfall chart -->
+      <div class="mt-6">
+        <h3 class="text-sm font-bold mb-3 font-data">Précipitations Mensuelles (mm)</h3>
+        <div class="flex items-end gap-1 h-32">
+          @for (d of rainfallData; track d.month) {
+            <div class="flex flex-col items-center flex-1">
+              <div class="w-full rounded-t bg-blue-400 hover:bg-blue-500 transition-colors" [style.height]="getRainBarH(d.val)"></div>
+              <span class="text-[9px] text-muted-foreground mt-0.5">{{ d.month }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agriculture tips -->
+  <div class="glass-card rounded-2xl p-4 mx-4 mb-4">
+    <h3 class="text-sm font-bold text-foreground mb-3 font-data">🌾 Conseils Agricoles du Jour</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      @for (c of getTips(); track c.title) {
+        <div class="rounded-xl p-3" [ngClass]="c.warn ? 'bg-warning/10' : 'bg-primary/10'">
+          <div class="flex items-center gap-2 mb-1">
+            <lucide-icon [img]="c.warn ? TrendingUpIcon : TrendingDownIcon" class="w-3.5 h-3.5" [ngClass]="c.warn ? 'text-warning' : 'text-primary'"></lucide-icon>
+            <span class="text-xs font-bold font-data" [ngClass]="c.warn ? 'text-warning' : 'text-primary'">{{ c.title }}</span>
+          </div>
+          <p class="text-[11px] text-foreground leading-relaxed font-ui">{{ c.tip }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</app-dashboard-layout>

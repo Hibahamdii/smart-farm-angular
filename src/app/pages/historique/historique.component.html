@@ -1,0 +1,67 @@
+<app-dashboard-layout>
+  <div class="border-b-grid border-border p-6">
+    <h1 class="font-data text-2xl font-bold tracking-wide uppercase">Historique</h1>
+    <p class="font-ui text-sm text-muted-foreground mt-1">Données historiques et statistiques</p>
+  </div>
+
+  <!-- Charts row -->
+  <div class="grid grid-cols-1 md:grid-cols-2 border-b-grid border-border">
+    <!-- Water consumption bar chart -->
+    <div class="border-r-grid border-border p-5">
+      <h2 class="font-data text-sm font-semibold uppercase tracking-widest mb-4">Consommation Eau (Litres)</h2>
+      <div class="flex items-end gap-2 h-52 mt-4">
+        @for (d of waterData; track d.month) {
+          <div class="flex flex-col items-center flex-1">
+            <span class="text-[10px] text-muted-foreground mb-1">{{ d.value }}</span>
+            <div
+              class="w-full bg-primary rounded-t-sm hover:bg-primary/80 transition-colors cursor-pointer"
+              [style.height]="getBarHeight(d.value)"
+            ></div>
+            <span class="text-[10px] text-muted-foreground mt-1">{{ d.month }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Humidity area chart (simplified) -->
+    <div class="p-5">
+      <h2 class="font-data text-sm font-semibold uppercase tracking-widest mb-4">Évolution Humidité — Toutes Parcelles</h2>
+      <div class="space-y-3 mt-4">
+        @for (d of humidityHistory; track d.date) {
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-muted-foreground w-10 shrink-0">{{ d.date }}</span>
+            <div class="flex-1 flex gap-1 h-5">
+              <div class="h-full rounded bg-primary/70" [style.width.%]="d.p1" title="P1: {{d.p1}}%"></div>
+            </div>
+            <div class="flex-1 flex gap-1 h-5">
+              <div class="h-full rounded bg-orange-400/70" [style.width.%]="d.p2" title="P2: {{d.p2}}%"></div>
+            </div>
+            <div class="flex-1 flex gap-1 h-5">
+              <div class="h-full rounded bg-green-600/70" [style.width.%]="d.p3" title="P3: {{d.p3}}%"></div>
+            </div>
+            <div class="flex-1 flex gap-1 h-5">
+              <div class="h-full rounded bg-blue-400/70" [style.width.%]="d.p4" title="P4: {{d.p4}}%"></div>
+            </div>
+          </div>
+        }
+        <!-- Legend -->
+        <div class="flex gap-4 pt-2">
+          <span class="flex items-center gap-1 text-xs"><span class="w-3 h-3 rounded bg-primary inline-block"></span>P1</span>
+          <span class="flex items-center gap-1 text-xs"><span class="w-3 h-3 rounded bg-orange-400 inline-block"></span>P2</span>
+          <span class="flex items-center gap-1 text-xs"><span class="w-3 h-3 rounded bg-green-600 inline-block"></span>P3</span>
+          <span class="flex items-center gap-1 text-xs"><span class="w-3 h-3 rounded bg-blue-400 inline-block"></span>P4</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary stats -->
+  <div class="grid grid-cols-2 md:grid-cols-4">
+    @for (s of stats; track s.label; let last = $last) {
+      <div class="border-r-grid border-border p-5" [class.border-r-0]="last">
+        <span class="text-xs font-ui text-muted-foreground block uppercase tracking-widest">{{ s.label }}</span>
+        <span class="font-data text-2xl font-bold mt-1 block">{{ s.value }}</span>
+      </div>
+    }
+  </div>
+</app-dashboard-layout>

@@ -1,0 +1,170 @@
+<app-dashboard-layout>
+  <!-- Header -->
+  <div class="glass-card rounded-2xl p-4 mb-4 flex items-center gap-3">
+    <div class="relative flex-1">
+      <lucide-icon [img]="SearchIcon" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"></lucide-icon>
+      <input
+        [(ngModel)]="searchQuery"
+        type="text"
+        placeholder="Rechercher une parcelle..."
+        class="w-full pl-9 pr-4 py-2 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+      />
+    </div>
+    <a routerLink="/alertes" class="relative w-10 h-10 flex items-center justify-center rounded-xl bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+      <lucide-icon [img]="BellIcon" class="w-5 h-5"></lucide-icon>
+      <span class="absolute -top-1 -right-1 w-4 h-4 bg-destructive rounded-full text-[10px] text-white flex items-center justify-center">3</span>
+    </a>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 mb-3">
+    <app-stat-card label="Humidité Moy." [value]="avgHumidity" unit="%" [status]="avgHumidity < 50 ? 'warning' : 'success'"></app-stat-card>
+    <app-stat-card label="Temp. Max" [value]="maxTemp" unit="°C" [status]="maxTemp > 35 ? 'warning' : 'normal'"></app-stat-card>
+    <app-stat-card label="Parcelles" [value]="parcelles.length" status="normal"></app-stat-card>
+    <app-stat-card label="Eau Aujourd'hui" value="1,240" unit="L" status="normal"></app-stat-card>
+  </div>
+
+  <!-- Parcelles grid + Weather -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+    <!-- Parcelles list -->
+    <div class="col-span-1 md:col-span-2 glass-card rounded-2xl overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-border">
+        <h2 class="font-data text-sm font-bold uppercase tracking-widest">Parcelles</h2>
+        <a routerLink="/parcelles" class="text-xs text-primary flex items-center gap-1 hover:underline">
+          Voir tout <lucide-icon [img]="ArrowRightIcon" class="w-3 h-3"></lucide-icon>
+        </a>
+      </div>
+      <div class="divide-y divide-border">
+        @for (p of filteredParcelles; track p.id) {
+          <a [routerLink]="['/parcelles', p.id]" class="flex items-center gap-3 p-4 hover:bg-accent/30 transition-colors">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center" [ngClass]="getStatusClass(p.status)">
+              <lucide-icon [img]="SproutIcon" class="w-5 h-5"></lucide-icon>
+            </div>
+            <div class="flex-1">
+              <p class="font-data text-sm font-semibold">{{ p.name }}</p>
+              <p class="font-ui text-xs text-muted-foreground">{{ p.type }} — {{ p.surface }}</p>
+            </div>
+            <div class="text-right">
+              <p class="font-data text-sm font-bold" [ngClass]="p.humidity < 50 ? 'text-destructive' : 'text-primary'">{{ p.humidity }}%</p>
+              <p class="font-ui text-xs text-muted-foreground">{{ p.temp }}°C</p>
+            </div>
+          </a>
+        }
+      </div>
+    </div>
+
+    <!-- Weather card -->
+    <div class="glass-card rounded-2xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-data text-sm font-bold uppercase tracking-widest">Météo</h2>
+        <a routerLink="/meteo" class="text-xs text-primary flex items-center gap-1 hover:underline">
+          Détails <lucide-icon [img]="ArrowRightIcon" class="w-3 h-3"></lucide-icon>
+        </a>
+      </div>
+      <div class="text-center mb-4">
+        <lucide-icon [img]="CloudSunIcon" class="w-12 h-12 text-primary mx-auto mb-1"></lucide-icon>
+        <p class="font-data text-4xl font-extrabold text-foreground">25°C</p>
+        <p class="font-ui text-xs text-muted-foreground mt-1">Partiellement nuageux</p>
+      </div>
+      <div class="space-y-1.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-1 text-muted-foreground"><lucide-icon [img]="DropletsIcon" class="w-3 h-3"></lucide-icon>Humidité</span>
+          <span class="font-bold">74%</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-1 text-muted-foreground"><lucide-icon [img]="WindIcon" class="w-3 h-3"></lucide-icon>Vent</span>
+          <span class="font-bold">18 km/h</span>
+        </div>
+      </div>
+      <div class="mt-4 grid grid-cols-3 gap-1">
+        @for (f of forecast.slice(0, 3); track f.day) {
+          <div class="text-center p-1.5 rounded-lg bg-accent/40">
+            <p class="text-[10px] text-muted-foreground">{{ f.day }}</p>
+            <lucide-icon [name]="f.icon" class="w-4 h-4 text-primary mx-auto my-0.5"></lucide-icon>
+            <p class="text-xs font-bold">{{ f.temp }}°</p>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Humidity chart + Alerts -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+    <!-- Weekly humidity bar chart -->
+    <div class="col-span-1 md:col-span-2 glass-card rounded-2xl p-4">
+      <h2 class="font-data text-sm font-bold uppercase tracking-widest mb-4">Humidité Hebdomadaire (%)</h2>
+      <div class="flex items-end gap-2 h-36">
+        @for (d of weeklyHumidity; track d.day) {
+          <div class="flex flex-col items-center flex-1 gap-0.5">
+            <div class="w-full flex gap-0.5 items-end" style="height:120px">
+              <div class="flex-1 rounded-t bg-primary/70" [style.height]="getBarH(d.p1)"></div>
+              <div class="flex-1 rounded-t bg-orange-400/70" [style.height]="getBarH(d.p2)"></div>
+              <div class="flex-1 rounded-t bg-green-600/70" [style.height]="getBarH(d.p3)"></div>
+              <div class="flex-1 rounded-t bg-blue-400/70" [style.height]="getBarH(d.p4)"></div>
+            </div>
+            <span class="text-[10px] text-muted-foreground">{{ d.day }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Recent alerts -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-border">
+        <h2 class="font-data text-sm font-bold uppercase tracking-widest">Alertes</h2>
+        <a routerLink="/alertes" class="text-xs text-primary hover:underline">Voir tout</a>
+      </div>
+      <div class="divide-y divide-border">
+        @for (a of recentAlerts; track a.id) {
+          <div class="p-3">
+            <app-alert-item [type]="a.type" [message]="a.message" [time]="a.time"></app-alert-item>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Crop info + System status -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+    <!-- Crop info -->
+    <div class="glass-card rounded-2xl p-4">
+      <h2 class="font-data text-sm font-bold uppercase tracking-widest mb-3">Culture Principale</h2>
+      <div class="flex items-center gap-4">
+        <div class="relative w-20 h-20 shrink-0">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="hsl(150 10% 88%)" stroke-width="10" />
+            <circle cx="60" cy="60" r="50" fill="none" stroke="hsl(142 60% 40%)" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="204 314" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <lucide-icon [img]="SproutIcon" class="w-4 h-4 text-primary mb-0.5"></lucide-icon>
+            <p class="text-lg font-extrabold text-primary">65%</p>
+          </div>
+        </div>
+        <div class="flex-1 space-y-1.5">
+          @for (item of [['Culture', 'Blé dur'], ['Phase', 'Remplissage'], ['Maturité', '30 jours'], ['Semis', 'Sep 15']]; track item[0]) {
+            <div class="flex justify-between text-[11px] border-b border-border pb-1 last:border-0">
+              <span class="text-muted-foreground">{{ item[0] }}</span>
+              <span class="font-bold text-foreground">{{ item[1] }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- System status (spans 2 cols) -->
+    <div class="col-span-1 md:col-span-2 grid grid-cols-2 gap-3">
+      @for (s of systemStatus; track s.label) {
+        <div class="glass-card rounded-2xl p-3 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg flex items-center justify-center" [ngClass]="s.bg">
+            <lucide-icon [name]="s.icon" class="w-4 h-4" [ngClass]="s.color"></lucide-icon>
+          </div>
+          <div>
+            <p class="text-[10px] text-muted-foreground">{{ s.label }}</p>
+            <p class="text-sm font-extrabold text-foreground">{{ s.status }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</app-dashboard-layout>
